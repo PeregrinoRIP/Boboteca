@@ -262,24 +262,87 @@ class Biblioteca
     }
 }
 
-
-
-
-$autor = new Autor("Machado de Assis", "Brasileira", "1839-06-21");
-$livro = new Livro("Dom Casmurro", "Garnier", 1, "1899-01-01", [$autor]);
-$leitor = new Leitor("João Silva", "123.456.789-00");
-
 $biblioteca = new Biblioteca("Biblioteca Central", "Rua Principal, 100");
-$biblioteca->adicionarLivroAcervo($livro);
+$leitores = [];
 
-// Realizando empréstimo
-if ($biblioteca->requisitarLivro($leitor, $livro)) {
-    echo "Empréstimo realizado com sucesso!\n";
-}
+while (true) {
+    echo "\n=== MENU DA BIBLIOTECA ===\n";
+    echo "1 - Cadastrar Livro no Acervo\n";
+    echo "2 - Cadastrar Leitor\n";
+    echo "3 - Realizar Empréstimo\n";
+    echo "4 - Devolver Livro\n";
+    echo "5 - Listar Acervo\n";
+    echo "0 - Sair\n";
+    
+    $opcao = readline("Escolha uma opção: ");
 
-// Devolvendo o livro
-if ($biblioteca->devolverLivro($leitor, $livro)) {
-    echo "Livro devolvido com sucesso!\n";
+    if ($opcao === '1') {
+        $nomeAutor = readline("Nome do autor: ");
+        $nacAutor = readline("Nacionalidade: ");
+        $nascAutor = readline("Data de nascimento: ");
+        $autor = new Autor($nomeAutor, $nacAutor, $nascAutor);
+
+        $titulo = readline("Título do livro: ");
+        $editora = readline("Editora: ");
+        $edicao = (int) readline("Edição (número): ");
+        $pub = readline("Data de publicação: ");
+        
+        $livro = new Livro($titulo, $editora, $edicao, $pub, [$autor]);
+        $biblioteca->adicionarLivroAcervo($livro);
+        echo "Livro '$titulo' adicionado ao acervo!\n";
+
+    } elseif ($opcao === '2') {
+        $nome = readline("Nome do leitor: ");
+        $cpf = readline("CPF: ");
+        $leitores[] = new Leitor($nome, $cpf);
+        echo "Leitor '$nome' cadastrado!\n";
+
+    } elseif ($opcao === '3') {
+        $acervo = $biblioteca->getAcervo();
+        if (empty($acervo) || empty($leitores)) {
+            echo "Cadastre pelo menos um livro e um leitor primeiro.\n";
+            continue;
+        }
+
+        foreach ($leitores as $i => $l) echo "[$i] " . $l->getNome() . "\n";
+        $idxLeitor = (int) readline("Número do leitor: ");
+
+        foreach ($acervo as $i => $liv) echo "[$i] " . $liv->getTitulo() . "\n";
+        $idxLivro = (int) readline("Número do livro: ");
+
+        if ($biblioteca->requisitarLivro($leitores[$idxLeitor], $acervo[$idxLivro])) {
+            echo "Empréstimo realizado com sucesso!\n";
+        } else {
+            echo "Erro: Livro indisponível ou não encontrado.\n";
+        }
+
+    } elseif ($opcao === '4') {
+        $emprestimos = $biblioteca->getEmprestimos();
+        if (empty($emprestimos)) {
+            echo "Nenhum empréstimo ativo.\n";
+            continue;
+        }
+
+        foreach ($emprestimos as $i => $emp) {
+            echo "[$i] " . $emp['livro']->getTitulo() . " -> " . $emp['leitor']->getNome() . "\n";
+        }
+        $idx = (int) readline("Número do empréstimo para devolver: ");
+
+        $sucesso = $biblioteca->devolverLivro(
+            $emprestimos[$idx]['leitor'],
+            $emprestimos[$idx]['livro']
+        );
+        echo $sucesso ? "Livro devolvido com sucesso!\n" : "Erro ao devolver.\n";
+
+    } elseif ($opcao === '5') {
+        foreach ($biblioteca->getAcervo() as $liv) {
+            echo "- " . $liv->getTitulo() . " (" . $liv->getEditora() . ")\n";
+        }
+
+    } elseif ($opcao === '0') {
+        echo "Encerrando sistema...\n";
+        break;
+    }
 }
 
 ?>
